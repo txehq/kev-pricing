@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+outputs/
+pricing-g4-nopref.tar.gz
