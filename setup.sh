@@ -13,4 +13,11 @@ if [ "${NO_KERNELS:-0}" != 1 ]; then
   uv pip install "flash-linear-attention==0.5.2" "triton>=3.7.1,<3.8"
   uv pip install --no-deps "https://github.com/Dao-AILab/causal-conv1d/releases/download/v1.7.0/causal_conv1d-1.7.0%2Bcu12torch2.8cxx11abiTRUE-cp313-cp313-linux_x86_64.whl"
 fi
+# the model weights are stored in parts in git; join them once (pricing_predict.py also does this on first use)
+for d in models/*/; do
+  if [ ! -f "$d/adapter_model.safetensors" ] && ls "$d"/adapter_model.safetensors.part-* >/dev/null 2>&1; then
+    cat "$d"/adapter_model.safetensors.part-* > "$d/adapter_model.safetensors"
+    (cd "$d" && sha256sum -c adapter_model.safetensors.sha256) || { rm -f "$d/adapter_model.safetensors"; echo "weights in $d are incomplete"; exit 1; }
+  fi
+done
 echo "done: run with  .venv/bin/python scripts/pricing_predict.py --run models/pricing-g4-nopref --queries examples/queries.jsonl"

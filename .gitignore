@@ -4,3 +4,5 @@ __pycache__/
 *.egg-info/
 outputs/
 pricing-g4-nopref.tar.gz
+# joined from adapter_model.safetensors.part-* (see setup.sh)
+models/*/adapter_model.safetensors

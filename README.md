@@ -52,7 +52,7 @@ bash setup.sh                 # 需要代理时先 export http_proxy / https_pro
 
 | 文件 | 大小 | 说明 |
 |---|---|---|
-| `adapter_model.safetensors` | 43MB | LoRA 权重 |
+| `adapter_model.safetensors` | 43MB | LoRA 权重。仓库里拆成 15 个 `adapter_model.safetensors.part-*` 存放，`setup.sh` 或第一次运行推理时会自动拼回来并校验 sha256 |
 | `head.pt` | 2MB | token 预测头 + 元信息（基础模型名和版本） |
 | `pricing_format.json` | <1KB | 训练时候选描述的格式，推理脚本会自动读取，**不要删** |
 | `tokenizer.json` 等 | 20MB | tokenizer 和配置 |

@@ -36,6 +36,23 @@ from kev.device import select  # noqa: E402
 from kev.model import ratio_tokens, training_context  # noqa: E402
 
 
+def ensure_weights(run):
+    """The repo stores adapter_model.safetensors as adapter_model.safetensors.part-NN (small pushes); join them on first use
+    and check the sha256 recorded in adapter_model.safetensors.sha256. No-op when the file already exists."""
+    import hashlib
+    run = Path(run); target = run / "adapter_model.safetensors"
+    parts = sorted(run.glob("adapter_model.safetensors.part-*"))
+    if target.exists() or not parts: return
+    tmp = target.with_suffix(".safetensors.tmp"); h = hashlib.sha256()
+    with open(tmp, "wb") as out:
+        for p in parts:
+            b = p.read_bytes(); h.update(b); out.write(b)
+    want = (run / "adapter_model.safetensors.sha256").read_text().split()[0] if (run / "adapter_model.safetensors.sha256").exists() else None
+    if want and h.hexdigest() != want:
+        tmp.unlink(); raise SystemExit(f"{target}: joined {len(parts)} parts but sha256 {h.hexdigest()} != {want} (incomplete clone?)")
+    tmp.rename(target); print(f"joined {len(parts)} parts -> {target}", file=sys.stderr)
+
+
 def request_of(row, tok, max_user_tokens, preferred=True, knn=False):
     inp = row["input"]; cands = inp["candidates"]
     q = {"type": "choice", "instructions": INSTR_TOKENS, "criteria": {f"c{i + 1}": option_of(c, preferred, knn) for i, c in enumerate(cands)},
@@ -61,6 +78,7 @@ def main():
     if a.drop_preferred is None: a.drop_preferred = bool(fmt.get("drop_preferred", False))
     if a.knn is None: a.knn = bool(fmt.get("knn", False))
     if not fmt_file.exists(): print(f"warning: {fmt_file} not found; option text: drop_preferred={a.drop_preferred} knn={a.knn}", file=sys.stderr)
+    ensure_weights(a.run)
     ck = Checkpoint(a.run)
     if ck.meta.head_type not in ("tokratio", "tokshared"): raise SystemExit(f"{a.run}: head_type {ck.meta.head_type!r} is not tokratio/tokshared")
     tok, model = ck.load(select(a.device)); model.eval()
